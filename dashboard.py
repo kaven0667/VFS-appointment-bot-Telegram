@@ -7,6 +7,7 @@ Port: 8585
 
 import os
 import re
+import secrets
 import time
 import json
 import sqlite3
@@ -16,8 +17,10 @@ from datetime import datetime, timedelta
 from collections import deque
 from flask import Flask, render_template_string, Response, jsonify, session, request, redirect, url_for
 from flask_socketio import SocketIO, emit
+from dotenv import load_dotenv
 
 BASE_DIR       = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
 DB_PATH        = BASE_DIR / "data" / "customers.db"
 LOG_PATH       = BASE_DIR / "bot.log"
 PROXIES_FILE   = BASE_DIR / "proxies.txt"
@@ -25,12 +28,12 @@ ROTATION_FILE  = BASE_DIR / "data" / "proxy_rotation.json"
 BOT_SCRIPT     = "visa_watch_onefile.py"
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "visabot_dash_2026_xK9mP"
+app.config["SECRET_KEY"] = os.environ.get("DASHBOARD_SECRET_KEY") or secrets.token_hex(32)
 app.config["PERMANENT_SESSION_LIFETIME"] = 86400 * 7  # 7 gün
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
 
-DASHBOARD_USER = "kaven667"
-DASHBOARD_PASS = "botan12K!"
+DASHBOARD_USER = os.environ.get("DASHBOARD_USER", "")
+DASHBOARD_PASS = os.environ.get("DASHBOARD_PASS", "")
 
 _PUBLIC_PATHS = {"/login", "/logout"}
 
@@ -1081,7 +1084,9 @@ def login():
     if request.method == "POST":
         u = request.form.get("username", "").strip()
         p = request.form.get("password", "")
-        if u == DASHBOARD_USER and p == DASHBOARD_PASS:
+        if (DASHBOARD_USER and DASHBOARD_PASS
+                and secrets.compare_digest(u.encode(), DASHBOARD_USER.encode())
+                and secrets.compare_digest(p.encode(), DASHBOARD_PASS.encode())):
             session.permanent = True
             session["logged_in"] = True
             next_url = request.args.get("next", "/")
