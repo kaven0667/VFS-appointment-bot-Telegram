@@ -21,6 +21,7 @@ services:
     volumes:
       - ./sites.json:/app/sites.json:ro
       - ./proxies.txt:/app/proxies.txt:ro
+      - ./.env:/app/.env:ro
       - ./data:/app/data
     environment:
       - PYTHONUNBUFFERED=1
